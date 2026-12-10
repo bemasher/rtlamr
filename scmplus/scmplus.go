@@ -148,3 +148,9 @@ func (scm SCM) Record() (r []string) {
 
 	return
 }
+
+func (scm SCM) MQTTMap(fields map[string]string) map[string]string {
+	fields["consumption"] = fmt.Sprintf("%d", scm.Consumption)
+
+	return fields
+}

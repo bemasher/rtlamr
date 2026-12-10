@@ -230,3 +230,9 @@ func (netidm NetIDM) Record() (r []string) {
 
 	return
 }
+
+func (netidm NetIDM) MQTTMap(fields map[string]string) map[string]string {
+	fields["consumption"] = fmt.Sprintf("%d", netidm.LastConsumption)
+
+	return fields
+}

@@ -7,3 +7,9 @@ desktop.ini
 *~
 # Added by goreleaser init:
 dist/
+
+# MQTT client certs and local editor settings
+*.crt
+*.pem
+*.key
+.vscode

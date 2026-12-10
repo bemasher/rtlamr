@@ -219,3 +219,8 @@ func (idm IDM) Record() (r []string) {
 
 	return
 }
+
+func (idm IDM) MQTTMap(fields map[string]string) map[string]string {
+	fields["consumption"] = fmt.Sprintf("%d", idm.LastConsumptionCount)
+	return fields
+}

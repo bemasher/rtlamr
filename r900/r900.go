@@ -389,3 +389,12 @@ func (r900 R900) Record() (r []string) {
 
 	return
 }
+
+func (r900 R900) MQTTMap(fields map[string]string) map[string]string {
+	fields["consumption"] = fmt.Sprintf("%d", r900.Consumption)
+	fields["leak"] = fmt.Sprintf("%d", r900.Leak)
+	fields["leak_now"] = fmt.Sprintf("%d", r900.LeakNow)
+	fields["back_flow"] = fmt.Sprintf("%d", r900.BackFlow)
+
+	return fields
+}

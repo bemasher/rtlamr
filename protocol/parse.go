@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"sync"
@@ -11,6 +12,9 @@ import (
 
 const (
 	TimeFormat = "2006-01-02T15:04:05.000"
+
+	// MQTTTimeFormat is the reading_time format of the MQTT payload (UTC).
+	MQTTTimeFormat = "2006-01-02T15:04:05.00Z"
 )
 
 var (
@@ -81,6 +85,7 @@ type Message interface {
 	MeterID() uint32
 	MeterType() uint8
 	Checksum() []byte
+	MQTTMap(map[string]string) map[string]string
 }
 
 // Uniquely identifies a message spanning two sample blocks.
@@ -114,6 +119,25 @@ func (msg LogMessage) String() string {
 	return fmt.Sprintf("{Time:%s Offset:%d Length:%d %s:%s}",
 		msg.Time.Format(TimeFormat), msg.Offset, msg.Length, msg.MsgType(), msg.Message,
 	)
+}
+
+// MQTTJsonString returns the message as the JSON payload published to MQTT.
+func (msg LogMessage) MQTTJsonString() (string, error) {
+	fields := map[string]string{
+		"user_id":      "",
+		"device_id":    "geo_external_sensor",
+		"reading_time": msg.Time.UTC().Format(MQTTTimeFormat),
+		"sensor_id":    fmt.Sprintf("%d", msg.Message.MeterID()),
+	}
+
+	fields = msg.Message.MQTTMap(fields)
+
+	fieldsJson, err := json.Marshal(fields)
+	if err != nil {
+		return "", err
+	}
+
+	return string(fieldsJson), nil
 }
 
 func (msg LogMessage) StringNoOffset() string {

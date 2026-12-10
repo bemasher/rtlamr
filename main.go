@@ -34,6 +34,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/bemasher/rtlamr/helper"
 	"github.com/bemasher/rtlamr/protocol"
 	"github.com/bemasher/rtltcp"
 	"github.com/bemasher/rtltcp/si"
@@ -47,6 +48,15 @@ import (
 )
 
 var rcvr Receiver
+
+// mqttCh queues decoded messages for the background MQTT publisher.
+var mqttCh chan<- []byte
+
+const (
+	// rtl_tcp may still be starting; retry the connection before giving up.
+	connectRetries    = 3
+	connectRetryDelay = 20 * time.Second
+)
 
 // errSingleDone stops the receiver once -single has heard from every meter.
 // It is a normal exit, not a failure.
@@ -375,6 +385,19 @@ func (rcvr *Receiver) Run() {
 						return
 					}
 
+					// Hand the message to the MQTT publisher without blocking the decoder.
+					if mqttCh != nil {
+						if payload, err := logMsg.MQTTJsonString(); err != nil {
+							slog.Error("mqtt payload", "error", err)
+						} else {
+							select {
+							case mqttCh <- []byte(payload):
+							default:
+								slog.Warn("mqtt queue full, message dropped", "meter", msg.MeterID())
+							}
+						}
+					}
+
 					pktFound = true
 					if *single {
 						if len(meterID.UintMap) == 0 {
@@ -468,14 +491,29 @@ func run(ctx context.Context) int {
 		defer canc()
 	}
 
-	rcvr.NewReceiver(ctx)
-	if rcvr.ctx.Err() != nil {
-		slog.Error("rcvr.NewReceiver", "error", context.Cause(rcvr.ctx))
-		return 1
+	for attempt := 0; ; attempt++ {
+		rcvr.NewReceiver(ctx)
+		if rcvr.ctx.Err() == nil {
+			break
+		}
+		slog.Error("rcvr.NewReceiver", "error", context.Cause(rcvr.ctx), "attempt", attempt+1)
+		if attempt >= connectRetries || ctx.Err() != nil {
+			return 1
+		}
+		select {
+		case <-ctx.Done():
+			return 1
+		case <-time.After(connectRetryDelay):
+		}
 	}
 	defer rcvr.Close()
 
 	rcvr.HandleFlags()
+
+	// MQTT is optional: only enabled when MQTT_BROKER_URL is set.
+	if os.Getenv("MQTT_BROKER_URL") != "" {
+		mqttCh = helper.StartPublisher(rcvr.ctx, helper.Connect(rcvr.ctx))
+	}
 
 	rcvr.Run()
 

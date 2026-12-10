@@ -2,3 +2,21 @@
 ## explicit; go 1.13
 github.com/bemasher/rtltcp
 github.com/bemasher/rtltcp/si
+# github.com/eclipse/paho.golang v0.21.0
+## explicit; go 1.21
+github.com/eclipse/paho.golang/autopaho
+github.com/eclipse/paho.golang/autopaho/queue
+github.com/eclipse/paho.golang/autopaho/queue/memory
+github.com/eclipse/paho.golang/packets
+github.com/eclipse/paho.golang/paho
+github.com/eclipse/paho.golang/paho/log
+github.com/eclipse/paho.golang/paho/session
+github.com/eclipse/paho.golang/paho/session/state
+github.com/eclipse/paho.golang/paho/store/memory
+# github.com/gorilla/websocket v1.5.1
+## explicit; go 1.20
+github.com/gorilla/websocket
+# golang.org/x/net v0.21.0
+## explicit; go 1.18
+golang.org/x/net/internal/socks
+golang.org/x/net/proxy

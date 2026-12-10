@@ -1,0 +1,89 @@
+name: intelligent-home
+services:
+  rtltcp:
+    image: rtltcp:latest
+    container_name: rtltcp
+    restart: unless-stopped
+    environment:
+      NODE_ENV: prod
+      PLATFORM: docker
+    expose:
+      - "9019"
+    devices: 
+      - /dev/bus/usb:/dev/bus/usb
+    networks:
+      static-network:
+        ipv4_address: 172.20.0.19
+    logging:
+      driver: "fluentd"
+      options:
+        fluentd-address: 172.20.0.16:24224
+        tag: app-log
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f rtl_tcp"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+      start_period: 5s
+      start_interval: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 100M
+          pids: 10
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 35m
+  rtlamr:
+    image: rtlamr:latest
+    container_name: rtlamr
+    restart: unless-stopped
+    environment:
+      NODE_ENV: prod
+      PLATFORM: docker
+      MQTT_BROKER_URL: mqtts://192.168.0.2:9005
+    secrets:
+      - rtlamr_mqtt_password
+    networks:
+      static-network:
+        ipv4_address: 172.20.0.20
+    extra_hosts:
+      id-home-server.hm: "192.168.0.2"
+    logging:
+      driver: "fluentd"
+      options:
+        fluentd-address: 172.20.0.16:24224
+        tag: app-log
+    healthcheck:
+      #test: ["CMD-SHELL", "pgrep -f rtl_tcp"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+      start_period: 5s
+      start_interval: 5s
+    ulimits:
+      nproc: 65535
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 200M
+          pids: 50
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 35m
+networks:
+  static-network:
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+
+secrets:
+  rtlamr_mqtt_password:
+    file: /home/dxt/config/secret/rtlamr_mqtt_password.txt
